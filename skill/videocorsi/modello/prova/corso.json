@@ -1,0 +1,16 @@
+{
+  "titolo": "Video di prova",
+  "metodo": "D",
+  "videoUnico": false,
+  "capitoli": [
+    {
+      "titolo": "Prova",
+      "lezioni": [
+        {
+          "id": "l1",
+          "titolo": "Video di prova"
+        }
+      ]
+    }
+  ]
+}

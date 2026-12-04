@@ -1,0 +1,19 @@
+OsVideoSkill — skill "videocorsi" per Claude Code
+
+La skill monta e rende i video con os-engine (https://github.com/r-liciotti/os-engine), che la preparazione
+scarica sul computer dell'utente insieme a Chrome e FFmpeg (build LGPL). Le loro licenze sono elencate in
+LICENZE-TERZE-PARTI.md di os-engine. Musica ed effetti sonori non stanno in questo repository: li scarica
+os-engine, con licenza e indirizzo di ogni suono nel suo catalogo.
+
+Questo repository include codice e testi derivati da video-shotcraft
+(https://github.com/Vincentwei1021/video-shotcraft), Copyright 2026 Wei Yihao, distribuito con licenza
+Apache License 2.0:
+
+  - skill/videocorsi/modello/src/motore/Polish.tsx   copiato da demos/_fixtures/Polish.tsx, intestazione modificata
+  - skill/videocorsi/modello/src/motore/kit.tsx      primitive riscritte seguendo le schede blur-slide,
+                                                     paper-title-card, marker-underline-title (movimenti,
+                                                     non codice copiato alla lettera)
+  - skill/videocorsi/references/controllo.md         adattato da final-review.md e aesthetic-rules.md
+
+Il testo completo della licenza è in LICENSE-video-shotcraft (anche in skill/videocorsi/LICENSE-video-shotcraft,
+che viaggia con la skill installata).

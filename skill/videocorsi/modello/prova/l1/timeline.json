@@ -1,0 +1,59 @@
+{
+  "fps": 30,
+  "prova": false,
+  "senzaVoce": true,
+  "totale": 132,
+  "apertura": 15,
+  "chiusura": 15,
+  "audio": "audio/voce.wav",
+  "avatarVideo": null,
+  "avatarTrasparente": false,
+  "scene": [
+    {
+      "id": "S01",
+      "da": 15,
+      "durata": 51,
+      "voceDa": 6,
+      "voceFine": 45,
+      "parole": [
+        [
+          "video",
+          6
+        ],
+        [
+          "di",
+          21
+        ],
+        [
+          "prova",
+          29
+        ]
+      ],
+      "stimato": true,
+      "abbinate": null
+    },
+    {
+      "id": "S02",
+      "da": 66,
+      "durata": 51,
+      "voceDa": 6,
+      "voceFine": 45,
+      "parole": [
+        [
+          "tutto",
+          6
+        ],
+        [
+          "funziona",
+          18
+        ],
+        [
+          "bene",
+          35
+        ]
+      ],
+      "stimato": true,
+      "abbinate": null
+    }
+  ]
+}

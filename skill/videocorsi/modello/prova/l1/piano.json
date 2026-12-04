@@ -1,0 +1,48 @@
+{
+  "titolo": "Video di prova",
+  "sottotitolo": "Controllo della preparazione",
+  "slug": "l1",
+  "logo": "logo.svg",
+  "avatar": false,
+  "apertura": 0.5,
+  "chiusura": 0.5,
+  "brand": {
+    "primario": "#1A6FC4",
+    "primarioScuro": "#0F4C8A",
+    "sfondo": "#FBFCFE",
+    "sfondo2": "#EEF3FA",
+    "inchiostro": "#14213D",
+    "inchiostro2": "#4A5670",
+    "inchiostro3": "#8C96AA",
+    "accenti": [
+      "#1A6FC4",
+      "#F4A11D",
+      "#2BA36B"
+    ],
+    "font": "Inter",
+    "avatarSfondo": "#E6EDF7"
+  },
+  "voce": null,
+  "scene": [
+    {
+      "id": "S01",
+      "titolo": "Prova",
+      "forma": "titolo",
+      "testo": "Video di prova.",
+      "visivo": "Titolo grande al centro",
+      "pausaPrima": 0.2,
+      "pausaDopo": 0.2,
+      "transizione": "spinta"
+    },
+    {
+      "id": "S02",
+      "titolo": "Pronta",
+      "forma": "frase-chiave",
+      "testo": "Tutto funziona bene.",
+      "visivo": "Frase con una barra colorata",
+      "pausaPrima": 0.2,
+      "pausaDopo": 0.2,
+      "transizione": "stacco"
+    }
+  ]
+}

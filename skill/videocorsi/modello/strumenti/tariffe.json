@@ -1,0 +1,18 @@
+{
+  "nota": "Crediti HeyGen al minuto, per la stima del riepilogo. null = non ancora misurato: la stima dice «da misurare» e il totale «almeno».",
+  "crediti": {
+    "voce": 3.3,
+    "avatar_iii": null,
+    "heygen-avatar-6-turbo": null,
+    "heygen-avatar-6": null
+  },
+  "nomi": {
+    "voce": "voce",
+    "avatar_iii": "Avatar III",
+    "heygen-avatar-6-turbo": "Avatar 6 Turbo",
+    "heygen-avatar-6": "Avatar 6 Pro"
+  },
+  "fonti": {
+    "voce": "misura del 30/10/2026 su un corso reale"
+  }
+}

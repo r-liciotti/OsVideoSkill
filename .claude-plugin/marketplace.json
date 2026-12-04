@@ -1,0 +1,7 @@
+{
+  "name": "videocorsi",
+  "owner": { "name": "Overside" },
+  "plugins": [
+    { "name": "videocorsi", "source": "./skill", "description": "Videocorsi con slide animate, voce e avatar HeyGen" }
+  ]
+}
