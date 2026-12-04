@@ -119,8 +119,11 @@ function lezione(ev, l, dirLezione, metodo) {
 function grafica(ev) {
   const render = ev.filter((e) => renderFinale(e) && e.dati?.graficaTipo);
   if (!render.length) return ['–', 'Grafica dei render', 'nessun render con questa informazione'];
-  const lenti = render.filter((e) => e.dati.graficaTipo !== 'scheda' || e.dati.graficaCambiata);
-  const testo = render.map((e) => `${e.lezione}: ${e.dati.grafica}${e.dati.graficaNome ? ` (${e.dati.graficaNome})` : ''}${e.dati.graficaCambiata ? ', passata al processore a metà' : ''}`).join('; ');
+  // «predefinita» è l'unico gradino del motore su Mac e Linux: nessuna alternativa da provare, quindi niente ✗
+  // anche se Chrome non dà il nome della scheda (os-engine render/grafica.mjs, gradini()).
+  const unica = (e) => e.dati.grafica === 'predefinita';
+  const lenti = render.filter((e) => e.dati.graficaCambiata || (e.dati.graficaTipo !== 'scheda' && !unica(e)));
+  const testo = render.map((e) => `${e.lezione}: ${e.dati.grafica}${e.dati.graficaNome ? ` (${e.dati.graficaNome})` : ''}${unica(e) ? ', unica possibile su questo sistema' : ''}${e.dati.graficaCambiata ? ', passata al processore a metà' : ''}`).join('; ');
   return lenti.length ? ['✗', 'Grafica dei render', `${testo}: col processore il render è molto più lento`] : ['✓', 'Grafica dei render', testo];
 }
 
