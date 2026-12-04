@@ -129,9 +129,13 @@ export function eseguiQuieto(comando, argomenti, { cwd, log, env = process.env }
       fs.appendFileSync(log, `${e.message}\n`);
       risolvi({ ok: false, codice: -1, ultimeRighe: [...ultime, e.message].slice(-15) });
     });
-    figlio.on('close', (codice) => {
+    figlio.on('close', (codice, segnale) => {
       if (resto.trim()) ultime.push(resto);
-      risolvi({ ok: codice === 0, codice: codice ?? -1, ultimeRighe: ultime.slice(-15) });
+      // come è finito, sempre nel log: un comando che fallisce senza scrivere nulla altrimenti non lascia tracce
+      const fine = segnale ? `terminato dal segnale ${segnale}` : `uscito con codice ${codice}`;
+      fs.appendFileSync(log, `\n[${fine}]\n`);
+      if (codice !== 0 && !ultime.length) ultime.push(fine);
+      risolvi({ ok: codice === 0, codice: codice ?? -1, segnale: segnale ?? null, ultimeRighe: ultime.slice(-15) });
     });
   });
 }
