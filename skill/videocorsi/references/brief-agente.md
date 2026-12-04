@@ -118,7 +118,7 @@ Se ti manca qualcosa, scrivilo dentro il tuo file. Non modificare il motore.
 ## Movimento (schede del catalogo di os-engine)
 Per ogni scena leggi le schede indicate in "shotcraft" (es. "typography/blur-slide"). Se mancano, scegline una in base
 alla "forma" dal catalogo in references/storyboard.md della skill (sezione "Catalogo delle forme di scena"):
-  node_modules/os-engine/catalogo/references/shots/<categoria>/<nome>.md   (in cinese: va bene, leggila tutta)
+  node_modules/os-engine/catalogo/references/shots/<categoria>/<nome>.md   (leggila tutta: in italiano; con os-engine fino alla 0.4.0 è in cinese, va bene lo stesso)
   node_modules/os-engine/catalogo/demos/<categoria>/<nome>/*.tsx           (implementazione di riferimento)
   (se la cartella della demo non c'è, il percorso della demo è scritto in fondo alla scheda: alcune stanno in un'altra categoria)
 Le demo importano già da 'os-engine': il codice si può copiare e adattare nella scena. Non copiare le loro immagini
