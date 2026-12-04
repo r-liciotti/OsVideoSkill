@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { cartellaStrumenti, versioniStrumenti } from 'os-engine/strumenti';
 import { FPS, NOME, RADICE, durataTesto, esci, nascondiPercorsi, registra } from './_comune.mjs';
 import { informazioniPc } from './pc.mjs';
+import { datiTempi, renderFinale, ultimo } from './tempi-dati.mjs';
 
 const leggi = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
 const cella = (s) => nascondiPercorsi(String(s ?? '')).replace(/\|/g, '/').replace(/\s*\n\s*/g, ' ');
@@ -56,9 +57,7 @@ function provaPc() {
   return ['✓', 'Prova del PC', `${processi} ${processi === 1 ? 'processo' : 'processi'} × ${schede} schede${g}${quando}`];
 }
 
-const ultimo = (ev, f) => ev.filter(f).at(-1);
 const diLezione = (l) => (e) => e.lezione === l;
-const renderFinale = (e) => e.tipo === 'script' && e.nome === 'render' && e.esito === 'ok' && e.dati?.bozza === false && !/--senza-musica|--bozza/.test(e.argomenti ?? '');
 
 function lezione(ev, l, dirLezione, metodo) {
   const righe = [];
@@ -158,6 +157,30 @@ function errori(ev) {
   return { riga, elenco, note };
 }
 
+const leggiProvaPc = () => {
+  try {
+    const conf = leggi(path.join(cartellaStrumenti(), 'configurazione-pc.json'));
+    if (conf?.esito !== 'riuscita') return null;
+    return { processi: conf.scelta.processi, schede: conf.scelta.schede, grafica: conf.grafica?.gradino ?? null };
+  } catch { return null; }
+};
+
+function sezioneTempi(d) {
+  const r = ['## Dati per la stima dei tempi', ''];
+  const t = (m) => (m == null ? '?' : durataTesto(m * 60));
+  const n = (x) => (x == null ? '?' : numero(x));
+  r.push(`Metodo ${d.metodo ?? '?'} · ${n(d.lezioni)} lezioni · ${n(d.scene)} scene · ${n(d.agenti)} agenti · ${n(d.minutiVideo)} minuti di video`);
+  r.push('', `- Domande e riepilogo: ${t(d.fasi.domande)}`);
+  r.push(`- Preparazione (piani, audio, musica): ${t(d.fasi.preparazione)}`);
+  r.push(`- Scrittura delle scene: ${t(d.fasi.scene)}${d.rapporti.minutiPerScena != null ? ` (${numero(d.rapporti.minutiPerScena)} min per scena)` : ''}`);
+  r.push(`- Revisione e correzioni: ${t(d.fasi.revisione)}${d.rapporti.revisionePerMinutoVideo != null ? ` (${numero(d.rapporti.revisionePerMinutoVideo)} min per minuto di video)` : ''}`);
+  r.push(`- Render: ${t(d.fasi.render)}${d.render?.fps ? ` (${numero(d.render.fps)} fotogrammi/s, grafica ${d.render.grafica ?? '?'})` : ''}${d.provaPc ? `, ${d.provaPc.processi} processi × ${d.provaPc.schede} schede` : ''}`);
+  r.push(`- Chiusura e consegna: ${t(d.fasi.chiusura)}`);
+  r.push(`- Totale: ${t(d.totaleMin)}${d.stimatoMin != null ? ` contro ${d.stimatoMin} min stimati nel riepilogo` : ''}`);
+  r.push('', 'Da copiare per tarare la stima dei tempi:', '', '```json', JSON.stringify(d, null, 2), '```', '');
+  return r;
+}
+
 // ───────────── report ─────────────
 // Riscrive corsi/<corso>/out/report.md. Restituisce { file, esito, daControllare } oppure null se il corso non c'è.
 export function scriviReport(corso) {
@@ -211,6 +234,13 @@ export function scriviReport(corso) {
     r.push(`Stima del riepilogo: ${tempo.minuti} min · tempo reale ${durataTesto(totale)}: ${scarto === 0 ? 'come previsto' : `${Math.abs(scarto)} min in ${scarto < 0 ? 'meno' : 'più'}`}.`);
   } else r.push(`Stima del riepilogo: non annotata (registro.mjs ${corso} tempo <minuti>).`);
   r.push('');
+
+  const lezioniScene = lezioni.reduce((a, l) => a + (leggi(path.join(dir, l.id, 'piano.json'))?.scene?.length ?? 0), 0);
+  const tempi = datiTempi(ev, {
+    corso, metodo: struttura.metodo ?? null, lezioni: lezioni.length, scene: lezioniScene || undefined, provaPc: leggiProvaPc(),
+    versioni: { skill: leggi(path.join(RADICE, '.videocorsi', 'stato.json'))?.versioneSkill ?? null, motore: leggi(path.join(RADICE, 'node_modules', 'os-engine', 'package.json'))?.version ?? null, node: process.version },
+  });
+  if (tempi) r.push(...sezioneTempi(JSON.parse(nascondiPercorsi(JSON.stringify(tempi)))));
 
   r.push('## Computer', '');
   const pc = ultimo(ev, (e) => e.tipo === 'pc')?.pc;

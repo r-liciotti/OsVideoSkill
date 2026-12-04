@@ -264,7 +264,9 @@ if (nomeScript.endsWith('.mjs') && path.dirname(reale(process.argv[1])) === path
     const args = process.argv.slice(2);
     const slug = slugDagliArgomenti(args);
     if (!slug) return;
-    if (nomeScript !== 'registro.mjs') try {
+    // report.mjs e tempi.mjs leggono soltanto: un loro evento sposterebbe la fine del lavoro nei tempi del report
+    if (nomeScript === 'tempi.mjs') return;
+    if (nomeScript !== 'registro.mjs' && nomeScript !== 'report.mjs') try {
       registra(slug, {
         tipo: 'script', nome: nomeScript.replace(/\.mjs$/, ''), argomenti: args.map(oscura).join(' '),
         sec: Math.round((Date.now() - avvioScript) / 100) / 10, esito: codice === 0 ? 'ok' : 'errore',
