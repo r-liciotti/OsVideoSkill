@@ -131,6 +131,9 @@ if (improntaTraccia(cartellaLezione(slug)) !== traccia) {
   esci('un altro render dello stesso corso ha cambiato la traccia audio durante questo render: video scartato. Rilancia, un render alla volta');
 }
 Object.assign(datiRegistro, { file: path.relative(RADICE, file), mb: Math.round(fs.statSync(file).size / 1e5) / 10, bozza, fotogrammi: esito.fotogrammi, secRender: Math.round(esito.secondi) });
+// grafica usata dal motore (os-engine ≥ 0.4.0): gradino (dedicata, integrata, processore; «predefinita» su Mac), nome WebGL,
+// tipo (scheda o processore) e se una scheda si è fermata a metà render
+if (esito.grafica) Object.assign(datiRegistro, { grafica: esito.grafica.gradino, graficaNome: esito.grafica.nome, graficaTipo: esito.grafica.tipo, graficaCambiata: Boolean(esito.grafica.cambiata) });
 // esito.pezzi c'è solo se il motore ha reso a pezzi (con --senza-cache, o con un motore vecchio, non c'è)
 // i conteggi possono arrivare come numero o come elenco di pezzi
 const quanti = (v) => (Array.isArray(v) ? v.length : Number(v));

@@ -3,7 +3,8 @@
 // Uso (<corso> oppure <corso>/<lezione>: il registro è uno per corso, corsi/<corso>/registro.jsonl):
 //   node registro.mjs <slug> fase <n> <nome…>                 inizio di una fase del flusso (chiude la precedente)
 //   node registro.mjs <slug> nota <tipo> <testo…> [--chiave valore …]
-//        tipo: heygen | agente | utente | decisione | errore | info
+//        tipo: heygen | agente | utente | decisione | revisione | errore | info   (testo sempre in italiano)
+//   node registro.mjs <slug> tempo <minuti>                    tempo di lavoro stimato nel riepilogo (per il report)
 //   node registro.mjs <slug> crediti <numero> [--momento prima|dopo]   crediti premium HeyGen (get_current_user)
 //   node registro.mjs <slug> riepilogo                         scrive out/registro.md e lo stampa
 // Mai scrivere nel registro chiavi, indirizzi firmati (upload_url, audio_url, video_url) o dati personali.
@@ -30,7 +31,7 @@ const leggiOpzioni = (args) => {
   return { testo: testo.join(' '), dati };
 };
 
-const TIPI = ['heygen', 'agente', 'utente', 'decisione', 'errore', 'info'];
+const TIPI = ['heygen', 'agente', 'utente', 'decisione', 'revisione', 'errore', 'info'];
 
 if (azione === 'fase') {
   const [n, ...nome] = resto;
@@ -51,10 +52,15 @@ if (azione === 'fase') {
   if (!Number.isFinite(n)) esci('uso: registro.mjs <slug> crediti <numero> [--momento prima|dopo]');
   registra(slug, { tipo: 'crediti', crediti: n, momento: dati.momento ?? '' });
   console.log(`Registro: crediti premium HeyGen ${n}${dati.momento ? ` (${dati.momento})` : ''}`);
+} else if (azione === 'tempo') {
+  const minuti = Number(resto[0]);
+  if (!(minuti > 0)) esci('uso: registro.mjs <slug> tempo <minuti> (il tempo stimato nel riepilogo)');
+  registra(slug, { tipo: 'tempo', minuti });
+  console.log(`Registro: tempo stimato ${minuti} min`);
 } else if (azione === 'riepilogo') {
   riepilogo();
 } else {
-  esci('azione sconosciuta: fase, nota, crediti o riepilogo');
+  esci('azione sconosciuta: fase, nota, crediti, tempo o riepilogo');
 }
 
 function riepilogo() {
@@ -72,7 +78,9 @@ function riepilogo() {
     const m = Math.floor(sec / 60), s = sec % 60;
     return m < 60 ? `${m} min ${String(s).padStart(2, '0')} s` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`;
   };
-  const datiTesto = (d) => (d ? Object.entries(d).map(([k, v]) => `${k} ${v}`).join(', ') : '');
+  // un valore annidato (registri scritti prima che i dati fossero piatti) si stampa come «chiave valore» anche lui
+  const valoreTesto = (v) => (v && typeof v === 'object' ? (Array.isArray(v) ? v.map(valoreTesto).join(' ') : `(${datiTesto(v)})`) : String(v));
+  const datiTesto = (d) => (d ? Object.entries(d).map(([k, v]) => `${k} ${valoreTesto(v)}`).join(', ') : '');
   const cella = (s) => String(s ?? '').replace(/\|/g, '/').replace(/\n/g, ' ');
   const piano = (() => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'corso.json'), 'utf8')); } catch { return null; } })();
 
@@ -133,7 +141,7 @@ function riepilogo() {
   }
 
   // decisioni dell'utente, errori
-  const decisioni = ev.filter((e) => e.tipo === 'utente' || e.tipo === 'decisione');
+  const decisioni = ev.filter((e) => e.tipo === 'utente' || e.tipo === 'decisione' || e.tipo === 'revisione');
   if (decisioni.length) {
     righe.push('## Decisioni', '');
     for (const d of decisioni) righe.push(`- ${ora(d.ms)} · ${d.testo}${d.dati ? ` (${datiTesto(d.dati)})` : ''}`);
@@ -151,7 +159,9 @@ function riepilogo() {
   for (const e of ev) {
     const cosa = e.tipo === 'fase' ? `inizio fase ${e.fase}: ${e.nome}`
       : e.tipo === 'script' ? `${e.nome} ${e.argomenti ?? ''}`.trim()
-      : e.tipo === 'crediti' ? `crediti premium ${e.crediti}${e.momento ? ` (${e.momento})` : ''}` : e.testo;
+      : e.tipo === 'crediti' ? `crediti premium ${e.crediti}${e.momento ? ` (${e.momento})` : ''}`
+      : e.tipo === 'tempo' ? `tempo stimato nel riepilogo: ${e.minuti} min`
+      : e.tipo === 'pc' ? `computer: ${[e.pc?.modello, e.pc?.cpu, e.pc?.ramGB && `RAM ${e.pc.ramGB} GB`, ...(e.pc?.schede ?? []).map((s) => s.nome), e.pc?.sistema].filter(Boolean).join(' · ')}` : e.testo;
     const det = e.tipo === 'script' ? [`${durata(e.sec)}`, e.esito !== 'ok' ? `ERRORE: ${e.errore ?? ''}` : '', datiTesto(e.dati)].filter(Boolean).join(' · ') : datiTesto(e.dati);
     righe.push(`| ${ora(e.ms)} | ${faseDi(e.ms)} | ${e.tipo} | ${cella(cosa)} | ${cella(det)} |`);
   }

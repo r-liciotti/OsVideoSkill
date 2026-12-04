@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LIVELLI_AVATAR, MAX_CARATTERI_HEYGEN, PAROLE_AL_MINUTO, PAUSA_DOPO, PAUSA_PRIMA, RADICE, cartellaCorso, cartellaLezione, esci, leggiJson, lezioniCorso, paroleCopione, pauseCopione, datiRegistro } from './_comune.mjs';
+import { segnaErrore, LIVELLI_AVATAR, MAX_CARATTERI_HEYGEN, PAROLE_AL_MINUTO, PAUSA_DOPO, PAUSA_PRIMA, RADICE, cartellaCorso, cartellaLezione, esci, leggiJson, lezioniCorso, paroleCopione, pauseCopione, datiRegistro } from './_comune.mjs';
 
 const FONT = ['Inter', 'Montserrat', 'Roboto', 'Open Sans', 'Poppins', 'Source Sans 3', 'Titillium Web', 'Lato'];
 const FORME = ['titolo', 'frase-chiave', 'elenco', 'passi', 'confronto', 'dato', 'definizione', 'domanda', 'schema', 'cartelli', 'citazione', 'riepilogo', 'libera'];
@@ -55,7 +55,8 @@ function stimaCorso(corso) {
     crediti: { voce, avatar, totale: voce + (avatar ?? 0), almeno: avatar === null },
     livelli: struttura.metodo === 'B' ? livelli : {},
   };
-  datiRegistro.stima = { minuti: risultato.minuti, ...risultato.crediti };
+  // dati piatti: il registro li stampa come «chiave valore»
+  Object.assign(datiRegistro, { minuti: risultato.minuti, creditiVoce: voce, creditiAvatar: avatar, creditiTotale: risultato.crediti.totale, almeno: risultato.crediti.almeno });
   if (JSON_) return console.log(JSON.stringify(risultato, null, 2));
 
   const nome = (k) => tariffe.nomi?.[k] ?? k;
@@ -135,5 +136,8 @@ if (JSON_) {
   for (const e of errori) console.log(`ERRORE: ${e}`);
 }
 Object.assign(datiRegistro, { scene: righe.length, parole: righe.reduce((a, r) => a + r.parole, 0), voceSec: Math.round(voceTot), videoSec: Math.round(videoTot), avvisi: avvisi.length, errori: errori.length });
-if (errori.length) process.exit(1);
+if (errori.length) {
+  segnaErrore(`${errori[0]}${errori.length > 1 ? ` (e altri ${errori.length - 1})` : ''}`);
+  process.exit(1);
+}
 }

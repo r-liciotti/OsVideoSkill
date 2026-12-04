@@ -1,5 +1,5 @@
 {
-  "versione": "1.0.0-dev.1",
+  "versione": "1.0.0-dev.2",
   "motore": {
     "versione": "0.4.0",
     "url": "https://github.com/r-liciotti/os-engine/releases/download/v0.4.0/os-engine-0.4.0.tgz"

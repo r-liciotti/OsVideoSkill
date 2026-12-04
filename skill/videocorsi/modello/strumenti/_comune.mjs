@@ -1,8 +1,10 @@
 // Funzioni condivise dagli script della skill. Solo Node (niente bash/Python): devono girare uguali su Mac e Windows.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { durataAudio as durataAudioMotore, ffmpeg as ffmpegMotore } from 'os-engine/ffmpeg';
+import { scriviReport } from './report.mjs';
 
 export const FPS = 30;
 export const PAROLE_AL_MINUTO = 140; // italiano parlato, ritmo da formazione
@@ -93,7 +95,7 @@ export const scriviJson = (file, dati) => {
 };
 
 export function esci(msg) {
-  ultimoErrore = msg;
+  segnaErrore(msg);
   console.error(`ERRORE: ${msg}`);
   process.exit(1);
 }
@@ -214,6 +216,8 @@ export const conBlocco = async (fn) => {
 // gli upload_url e i link di download HeyGen contengono codici temporanei.
 export const datiRegistro = {};
 let ultimoErrore = null;
+// il motivo dell'errore che il registro scrive per questo script (esci lo segna da sé; serve a chi esce con exit(1))
+export const segnaErrore = (msg) => { ultimoErrore = msg; };
 const avvioScript = Date.now();
 const nomeScript = path.basename(process.argv[1] ?? '');
 
@@ -225,7 +229,20 @@ export const registra = (id, evento) => {
   fs.appendFileSync(path.join(dir, 'registro.jsonl'), JSON.stringify({ t: new Date().toISOString(), ...(lezione ? { lezione } : null), ...evento }) + '\n');
 };
 
-const oscura = (a) => (/^https?:\/\//.test(a) ? '(indirizzo nascosto)' : /^[\w-]+:\s/.test(a) ? '(intestazione nascosta)' : a);
+// La cartella personale del cliente contiene il suo nome utente (C:/Users/<nome>, /Users/<nome>): diventa «~», ovunque
+// compaia in un testo (con / o \\; su Windows senza badare a maiuscole).
+const CASA = os.homedir().replace(/[\\/]+$/, '');
+const casaRe = CASA ? new RegExp(`${CASA.split(/[\\/]/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\\\/]')}(?=[\\\\/]|$|[^\\w.-])`, process.platform === 'win32' ? 'gi' : 'g') : null;
+export const nascondiPercorsi = (testo) => (casaRe ? String(testo).replace(casaRe, '~') : String(testo));
+const oscura = (a) => (/^https?:\/\//.test(a) ? '(indirizzo nascosto)' : /^[\w-]+:\s/.test(a) ? '(intestazione nascosta)' : nascondiPercorsi(a));
+
+// durata leggibile: «45 s», «3 min 05 s», «1 h 02 min»
+export const durataTesto = (sec) => {
+  sec = Math.round(sec);
+  if (sec < 60) return `${sec} s`;
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m < 60 ? `${m} min ${String(s).padStart(2, '0')} s` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`;
+};
 // corso (o corso/lezione) dagli argomenti dello script: un id «corso/lezione», un nome di corso esistente o un percorso
 // dentro corsi/
 const slugDagliArgomenti = (args) => {
@@ -240,17 +257,20 @@ const slugDagliArgomenti = (args) => {
 
 // percorsi reali: argv[1] può passare da un collegamento (sul Mac /var → /private/var), il modulo no
 const reale = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
-if (nomeScript.endsWith('.mjs') && nomeScript !== 'registro.mjs' && path.dirname(reale(process.argv[1])) === path.dirname(reale(fileURLToPath(import.meta.url)))) {
+// All'uscita di ogni script degli strumenti: l'evento nel registro (registro.mjs scrive i suoi da sé) e il report di
+// controllo riscritto (report.mjs), così è sempre aggiornato anche se il lavoro si ferma a metà.
+if (nomeScript.endsWith('.mjs') && path.dirname(reale(process.argv[1])) === path.dirname(reale(fileURLToPath(import.meta.url)))) {
   process.on('exit', (codice) => {
     const args = process.argv.slice(2);
     const slug = slugDagliArgomenti(args);
     if (!slug) return;
-    try {
+    if (nomeScript !== 'registro.mjs') try {
       registra(slug, {
         tipo: 'script', nome: nomeScript.replace(/\.mjs$/, ''), argomenti: args.map(oscura).join(' '),
         sec: Math.round((Date.now() - avvioScript) / 100) / 10, esito: codice === 0 ? 'ok' : 'errore',
-        ...(ultimoErrore ? { errore: ultimoErrore } : null), ...(Object.keys(datiRegistro).length ? { dati: datiRegistro } : null),
+        ...(ultimoErrore ? { errore: nascondiPercorsi(ultimoErrore) } : null), ...(Object.keys(datiRegistro).length ? { dati: datiRegistro } : null),
       });
     } catch { /* il registro non deve mai far fallire uno script */ }
+    try { scriviReport(slug.split('/')[0]); } catch { /* nemmeno il report */ }
   });
 }

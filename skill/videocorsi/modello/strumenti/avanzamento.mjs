@@ -3,7 +3,7 @@
 //   node avanzamento.mjs <corso> --crea         crea (o ricrea) corsi/<corso>/lavoro.json dalle lezioni e dal metodo
 //   node avanzamento.mjs <corso> --fatto <id>   segna un passo come fatto (id: «l1/voce», «l1/S03», «l1/avatar», «l1/render»)
 //   node avanzamento.mjs <corso>                stampa «N%: <fase>»
-// Passi e pesi per lezione, in quest'ordine: voce 1 (metodi B e C), una slide 1 per scena, avatar 2 (solo B), render 3.
+// Passi e pesi per lezione, in quest'ordine: voce 1 (metodi B e C; con D «--fatto <lezione>/voce» non fa nulla), una slide 1 per scena, avatar 2 (solo B), render 3.
 // La percentuale è pesi fatti / pesi totali, per difetto: 100% solo con tutti i passi fatti.
 // Ricreare il piano (per esempio dopo aver cambiato le scene) tiene i passi già fatti che esistono ancora.
 import fs from 'node:fs';
@@ -61,6 +61,13 @@ if (azione === '--crea') {
 } else if (azione === '--fatto') {
   const dati = lavoro();
   const passo = dati.passi.find((p) => p.id === argomento);
+  // il metodo D non ha la voce: segnarla non cambia nulla (non è un errore che interrompe il lavoro)
+  if (!passo && /\/voce$/.test(argomento ?? '') && leggiJson(path.join(dir, 'corso.json')).metodo === 'D'
+    && lezioniCorso(corso).some((l) => `${l.lezione}/voce` === argomento)) {
+    console.log("Con il metodo D non c'è la voce: niente da segnare.");
+    console.log(stato());
+    process.exit(0);
+  }
   if (!passo) esci(`il passo «${argomento ?? ''}» non c'è nel piano del lavoro di ${corso}`);
   passo.fatto = true;
   scriviJson(fileLavoro, dati);

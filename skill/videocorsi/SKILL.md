@@ -69,7 +69,8 @@ Guide da leggere quando servono:
 ## Il registro (sempre)
 
 Ogni corso ha un registro, `corsi/<corso>/registro.jsonl`, che alla fine diventa una pagina leggibile per il cliente.
-Gli script si registrano da soli. Il resto lo annota Claude con `node strumenti/registro.mjs <corso> …`, subito:
+Gli script si registrano da soli. Il resto lo annota Claude con `node strumenti/registro.mjs <corso> …`, subito e
+**sempre in italiano** (anche quando riporta il resoconto di un agente o del revisore scritto in un'altra lingua):
 
 | Quando | Comando |
 |---|---|
@@ -78,9 +79,17 @@ Gli script si registrano da soli. Il resto lo annota Claude con `node strumenti/
 | Saldo HeyGen prima delle chiamate e a fine lavoro (`get_current_user`) | `crediti <premium remaining> --momento prima` / `dopo` |
 | Ogni chiamata HeyGen, riuscita o no | `nota heygen "<cosa>" --strumento <tool> --scena Sxx --secondi <durata> --esito ok\|errore` |
 | Lancio e fine di ogni agente | `nota agente "<scene> lanciate"` / `nota agente "<scena> finita" --minuti 4.3 --token 115016` |
+| Tempo di lavoro stimato nel riepilogo | `tempo <minuti>` |
+| Esito della revisione indipendente di una lezione | `nota revisione "<quante correzioni, fatte o no>"` (con `<corso>/<lezione>`) |
 | Problemi e scelte | `nota errore "…"` / `nota decisione "…"` |
 
 Mai nel registro indirizzi (`upload_url`, `audio_url`, `video_url`), chiavi o dati personali: lo script li rifiuta.
+
+Dal registro nasce anche il **report di controllo**, `corsi/<corso>/out/report.md`: esito in cima («Tutto a posto» o
+«Da controllare: …») e i controlli ✓/✗ (preparazione e versioni, prova del PC, scene, audio, controllo finale,
+revisione, video, grafica dei render, crediti HeyGen, errori degli script risolti o no), i tempi contro la stima e il
+computer. Si aggiorna da solo dopo ogni script e ogni nota; `node strumenti/report.mjs <corso>` aggiunge le
+informazioni del computer e ne stampa l'esito.
 
 ## Fase 0: preparazione
 
@@ -138,7 +147,8 @@ Poi:
   posizione, musica ed effetti, crediti HeyGen stimati con il saldo attuale (`get_current_user`), tempo stimato (le
   slide le scrivono più agenti insieme; il render richiede circa 35 minuti per ogni ora di video su un Mac Intel).
 - **Ok esplicito** con AskUserQuestion. Senza un sì non si va avanti e non si chiama HeyGen.
-- Annotare tutto nel registro (`fase 1 "Domande e riepilogo"`, `nota utente …`).
+- Annotare tutto nel registro (`fase 1 "Domande e riepilogo"`, `nota utente …`, `tempo <minuti>` con il tempo stimato
+  nel riepilogo).
 
 ## Fase 2: produzione
 
@@ -151,8 +161,8 @@ Nessuna domanda al cliente (salvo i casi del principio 6). Un messaggio breve a 
 2. **Controllo della spesa.** Con i piani scritti, `node strumenti/stima.mjs <corso>` stima i crediti dai copioni. Se il
    totale supera di oltre il 10% quello del riepilogo approvato, fermarsi e chiedere al cliente.
 3. **Piano del lavoro:** `node strumenti/avanzamento.mjs <corso> --crea`. Dopo ogni passo finito:
-   `node strumenti/avanzamento.mjs <corso> --fatto <lezione>/<passo>` (passi: `voce`, una scena `Sxx`, `avatar`,
-   `render`) e il messaggio con la riga stampata.
+   `node strumenti/avanzamento.mjs <corso> --fatto <lezione>/<passo>` (passi: `voce` (solo B e C), una scena `Sxx`,
+   `avatar` (solo B), `render`) e il messaggio con la riga stampata.
 4. **Per ogni lezione, nell'ordine:**
    - **Voce** (B e C), da [references/heygen.md](references/heygen.md): `get_current_user` e
      `registro.mjs <corso> crediti <n> --momento prima` alla prima lezione; una `create_speech_without_player` per
@@ -166,15 +176,18 @@ Nessuna domanda al cliente (salvo i casi del principio 6). Un messaggio breve a 
    - **Avatar** (B), mentre gli agenti lavorano: [references/heygen.md](references/heygen.md), sezione «Avatar».
    - **Controllo:** `node strumenti/fotogrammi.mjs <id> --tag finale` (compila la lezione: un errore in una scena si
      rimanda al suo agente), guardare tutti i fogli; revisione indipendente con
-     [references/controllo.md](references/controllo.md) in un agente nuovo; correggere ciò che conferma.
+     [references/controllo.md](references/controllo.md) in un agente nuovo; correggere ciò che conferma e annotare
+     l'esito: `registro.mjs <id> nota revisione "…"`.
    - **Effetti sonori** (se scelti), a scene approvate: `suoni.json.effetti` e `node strumenti/monta-suoni.mjs <id>`.
    - **Render:** `node strumenti/render.mjs <id>` → `corsi/<corso>/<lezione>/out/<lezione>.mp4`. Il video si rende a
      pezzi con una cache: un render interrotto o ripetuto rifà solo i pezzi mancanti o cambiati («pezzi riusati X/Y»).
      Un render alla volta per lezione. In alternativa, a lezioni pronte, `node strumenti/render.mjs <corso> --tutte`.
 5. **Fine:** `get_current_user` e `registro.mjs <corso> crediti <n> --momento dopo`;
-   `node strumenti/registro.mjs <corso> riepilogo`. Consegnare con SendUserFile i video, `out/registro.md` e, con
-   musica o effetti, `out/crediti-audio.md`. Dire durata, lezioni, tempo impiegato e **crediti HeyGen consumati
-   accanto alla stima del riepilogo**.
+   `node strumenti/registro.mjs <corso> riepilogo`; `node strumenti/report.mjs <corso>`. Con «Da controllare»,
+   sistemare ciò che si può (per esempio un controllo finale o una revisione mancanti) e rilanciarlo; il resto si dice
+   al cliente in parole semplici. Consegnare con SendUserFile i video, il report `corsi/<corso>/out/report.md`,
+   `out/registro.md` e, con musica o effetti, `out/crediti-audio.md`, dicendo dove sono sul suo computer. Dire durata,
+   lezioni, tempo impiegato, l'esito del report e **crediti HeyGen consumati accanto alla stima del riepilogo**.
 
 **Dopo la voce non si cambia il copione da soli:** il testo è già audio pagato. Un cambio di copione è una correzione
 della revisione, con il suo costo.
@@ -191,8 +204,8 @@ della revisione, con il suo costo.
 ## Fase 3: consegna
 
 La pubblicazione su Vimeo e sulla piattaforma Elite arriverà nella prossima versione. Per ora si consegnano i file: i
-video in `corsi/<corso>/<lezione>/out/`, il registro e i crediti audio, con SendUserFile, dicendo al cliente dove
-sono sul suo computer.
+video in `corsi/<corso>/<lezione>/out/`, il report di controllo, il registro e i crediti audio, con SendUserFile,
+dicendo al cliente dove sono sul suo computer.
 
 ## Comandi utili
 

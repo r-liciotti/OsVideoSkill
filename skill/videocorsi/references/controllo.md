@@ -61,10 +61,14 @@ Alla fine scrivi tre elenchi:
 - MIGLIORIE CONSIGLIATE;
 - NON VERIFICABILE (cosa mancava per verificarlo).
 Non scrivere "nel complesso va bene" senza aver dato un esito a ogni punto. Non segnare tutto come superato per cortesia.
+Rispondi in italiano.
 ```
 
 ## Dopo la revisione
 
+- **Nel registro, in italiano:** `node strumenti/registro.mjs {corso}/{lezione} nota revisione "<N correzioni, fatte; cosa resta>"`
+  (anche se il revisore ha risposto in un'altra lingua). Il report di controllo la cerca: senza, la lezione risulta
+  «da controllare».
 - **Ogni ✗ va verificato** sul foglio indicato prima di correggere: il revisore può sbagliare.
 - **Correzioni**: vanno all'agente che ha scritto la scena (SendMessage). Poi si rigenerano i fogli solo per quella scena.
 - **Problemi di contenuto** (C1–C3): se richiedono di cambiare il copione, vale la regola di heygen.md: nuova voce da confermare e, con l'avatar, nuovo avatar. Prima chiedere all'utente.
