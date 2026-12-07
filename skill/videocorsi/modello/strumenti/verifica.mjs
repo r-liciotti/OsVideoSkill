@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { renderVideo } from 'os-engine/render';
 import { durataAudio } from 'os-engine/ffmpeg';
-import { RADICE, conBlocco, esci, ffmpeg, leggiJson } from './_comune.mjs';
+import { FUORI_DA_CLAUDE, RADICE, chromeCaduto, conBlocco, esci, ffmpeg, leggiJson } from './_comune.mjs';
 import { attivaCartella } from './attiva.mjs';
 
 export const SOGLIA_UNIFORME = 8;
@@ -52,15 +52,30 @@ async function verifica() {
 
   const uscita = path.join(dir, 'out', 'prova.mp4');
   fs.mkdirSync(path.dirname(uscita), { recursive: true });
-  try {
-    await conBlocco(async (rilascia) => {
+  const rendi = (grafica) =>
+    conBlocco(async (rilascia) => {
       attivaCartella(dir, { nome: 'prova' });
-      return renderVideo({ ingresso: path.join(RADICE, 'src', 'index.ts'), composizione: 'Video', uscita, publicDir: path.join(dir, 'public'), suAvanzamento: rilascia });
+      return renderVideo({ ingresso: path.join(RADICE, 'src', 'index.ts'), composizione: 'Video', uscita, publicDir: path.join(dir, 'public'), ...(grafica ? { grafica } : null), suAvanzamento: rilascia });
     });
+  // Chrome caduto appena partito (chromeCaduto in _comune.mjs): si riprova una volta col processore. Se riesce la
+  // cartella di lavoro è pronta; la scheda grafica la sceglie poi ogni render.
+  let conProcessore = false;
+  try {
+    try {
+      await rendi();
+    } catch (e) {
+      if (!chromeCaduto(e)) throw e;
+      console.error(`Chrome si è chiuso appena partito (${e.message.split('\n')[0]}): riprovo col processore`);
+      conProcessore = true;
+      await rendi('processore');
+    }
   } catch (e) {
     // i dettagli (per esempio gli errori di compilazione) vanno nel log di prepara.mjs; il motivo è l'ultima riga
     console.error(e.stack ?? e.message);
-    esci(`il render del video di prova non è riuscito: ${e.message.split('\n')[0]}`);
+    const primaRiga = e.message.split('\n')[0];
+    esci(chromeCaduto(e)
+      ? `il render del video di prova non è riuscito: Chrome si chiude appena parte (${primaRiga}). Di solito ${FUORI_DA_CLAUDE}`
+      : `il render del video di prova non è riuscito: ${primaRiga}`);
   }
   if (!fs.existsSync(uscita)) esci('il render non ha prodotto il video di prova');
 
@@ -75,7 +90,7 @@ async function verifica() {
   const contrasto = contrastoFotogramma(uscita, secondi / 2);
   if (contrasto <= SOGLIA_UNIFORME) esci(`il video di prova è uno schermo uniforme (contrasto ${contrasto.toFixed(1)}): le slide non si disegnano`);
 
-  console.log(`Video di prova: ok (${Math.max(1, Math.round((Date.now() - inizio) / 1000))} s)`);
+  console.log(`Video di prova: ok (${Math.max(1, Math.round((Date.now() - inizio) / 1000))} s${conProcessore ? ', col processore: qui la scheda grafica fa cadere Chrome' : ''})`);
 }
 
 await verifica();

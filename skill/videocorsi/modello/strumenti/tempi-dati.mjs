@@ -13,8 +13,11 @@ export const renderFinale = (e) => e.tipo === 'script' && e.nome === 'render' &&
 // lavoro, in minuti con due decimali (null se il registro non lo dice):
 //   domande        fase 1 → fase 2
 //   preparazione   fase 2 → primo «… lanciate» degli agenti (piani, stima, audio, musica)
-//   scene          primo lancio → ultimo agente finito (nota agente con --minuti)
-//   revisione      ultimo agente finito → inizio del primo render finale (controllo, revisione, correzioni, effetti)
+//   scene          primo lancio → ultimo agente finito (nota agente con --minuti); se gli agenti non hanno annotato
+//                  la fine, → inizio del primo controllo finale riuscito (fotogrammi --tag finale), altrimenti →
+//                  ultima scena segnata fatta (avanzamento --fatto); senza nessuno dei tre, null (mai 0)
+//   revisione      fine delle scene → inizio del primo render finale (controllo, revisione, correzioni, effetti)
+// `fonti.fineScene` dice da dove viene la fine delle scene: agenti | controllo-finale | avanzamento | null.
 //   render         somma dei render finali
 //   chiusura       fine dell'ultimo render → ultimo evento (registro, report, consegna)
 // `extra` sostituisce ciò che il registro non sa (metodo, lezioni, scene dai piani, prova del PC, versioni).
@@ -32,7 +35,14 @@ export function datiTempi(ev, extra = {}) {
   const render = ev.filter(renderFinale);
   const inizioRender = render.length ? Math.min(...render.map((e) => e.ms - (e.sec || 0) * 1000)) : null;
   const inizioScene = lanci[0]?.ms ?? null;
-  const fineScene = finiti.at(-1)?.ms ?? (inizioScene ? agenti.at(-1)?.ms : null);
+  const dopoLancio = (e) => inizioScene != null && e.ms > inizioScene;
+  const controlloFinale = ev.find((e) => dopoLancio(e) && e.tipo === 'script' && e.nome === 'fotogrammi' && e.esito === 'ok' && /--tag finale\b/.test(e.argomenti ?? ''));
+  const fatte = ev.filter((e) => dopoLancio(e) && e.tipo === 'script' && e.nome === 'avanzamento' && e.esito === 'ok' && /--fatto \S+\/S\d+/.test(e.argomenti ?? ''));
+  const [fineScene, fonteFineScene] =
+    finiti.length && finiti.at(-1).ms > inizioScene ? [finiti.at(-1).ms, 'agenti']
+    : controlloFinale ? [controlloFinale.ms - (controlloFinale.sec || 0) * 1000, 'controllo-finale']
+    : fatte.length ? [fatte.at(-1).ms, 'avanzamento']
+    : [null, null];
   const fotogrammi = render.reduce((a, e) => a + (Number(e.dati?.fotogrammi) || 0), 0);
   const secRender = render.reduce((a, e) => a + (Number(e.dati?.secRender ?? e.sec) || 0), 0);
   // minuti di video: dai render; senza render, dalla traccia montata (ultima di ogni lezione)
@@ -67,6 +77,7 @@ export function datiTempi(ev, extra = {}) {
     provaPc: extra.provaPc ?? null,
     pc: extra.pc ?? ultimo(ev, (e) => e.tipo === 'pc')?.pc ?? descrizionePc(ev),
     versioni: extra.versioni ?? {},
+    fonti: { fineScene: fonteFineScene },
     rapporti: {
       minutiPerScena: fasi.scene != null && scene ? due(fasi.scene / scene) : null,
       revisionePerMinutoVideo: fasi.revisione != null && minutiVideo ? due(fasi.revisione / minutiVideo) : null,

@@ -178,6 +178,10 @@ Nessuna domanda al cliente (salvo i casi del principio 6). Un messaggio breve a 
      rimanda al suo agente), guardare tutti i fogli; revisione indipendente con
      [references/controllo.md](references/controllo.md) in un agente nuovo; correggere ciò che conferma e annotare
      l'esito: `registro.mjs <id> nota revisione "…"`.
+   - **Chrome che si chiude** («Chrome si chiude appena parte» da `fotogrammi`, dalla verifica o dal render): non
+     rilanciare e non lasciare che gli agenti ritentino, perché lo script ha già riprovato col processore. Annotarlo
+     (`nota errore`), chiedere al cliente di lanciare lo stesso comando da PowerShell (o dal Terminale), fuori da
+     Claude, e poi guardare i fogli che produce.
    - **Effetti sonori** (se scelti), a scene approvate: `suoni.json.effetti` e `node strumenti/monta-suoni.mjs <id>`.
    - **Render:** `node strumenti/render.mjs <id>` → `corsi/<corso>/<lezione>/out/<lezione>.mp4`. Il video si rende a
      pezzi con una cache: un render interrotto o ripetuto rifà solo i pezzi mancanti o cambiati («pezzi riusati X/Y»).

@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { renderFotogrammi } from 'os-engine/render';
-import { RADICE, cartellaLezione, conBlocco, esci, leggiJson } from './_comune.mjs';
+import { FUORI_DA_CLAUDE, RADICE, cartellaLezione, chromeCaduto, conBlocco, esci, leggiJson } from './_comune.mjs';
 import { attiva } from './attiva.mjs';
 
 const args = process.argv.slice(2);
@@ -59,11 +59,24 @@ const publicDir = path.join(dir, 'public');
 // Ogni render compila la pagina da src/index.ts, che legge src/attivo: il blocco copre attiva + compilazione.
 // renderFotogrammi chiama suAvanzamento la prima volta a pagina già compilata e caricata: lì il blocco si rilascia
 // e gli altri agenti possono attivare il loro corso mentre qui si fanno gli screenshot.
-const rendi = (parametri) =>
-  conBlocco(async (rilascia) => {
-    attiva(slug, { solo: filtro });
-    return renderFotogrammi({ ingresso: INGRESSO, publicDir, ...parametri, suAvanzamento: rilascia });
-  });
+// Se Chrome cade appena parte (chromeCaduto: su Windows il processo della scheda grafica, per esempio dentro
+// l'ambiente protetto di Claude) si riprova una volta col processore: per i fogli la scheda non serve.
+let grafica; // assente: come da configurazione del PC; 'processore' dopo una caduta
+const rendi = async (parametri) => {
+  const prova = () =>
+    conBlocco(async (rilascia) => {
+      attiva(slug, { solo: filtro });
+      return renderFotogrammi({ ingresso: INGRESSO, publicDir, ...parametri, ...(grafica ? { grafica } : null), suAvanzamento: rilascia });
+    });
+  try {
+    return await prova();
+  } catch (e) {
+    if (grafica || !chromeCaduto(e)) throw e;
+    console.log(`Chrome si è chiuso appena partito (${e.message.split('\n')[0]}): riprovo col processore…`);
+    grafica = 'processore';
+    return prova();
+  }
+};
 
 console.log('Preparo la pagina…');
 const PER_FOGLIO = 6;
@@ -88,7 +101,9 @@ try {
   }
 } catch (e) {
   fs.rmSync(temporanea, { recursive: true, force: true }); // esci termina il processo: il finally non girerebbe
-  esci(`fotogrammi non riusciti: ${e.message}`);
+  esci(chromeCaduto(e)
+    ? `fotogrammi non riusciti: Chrome si chiude appena parte, anche col processore (${e.message.split('\n')[0]}). Di solito ${FUORI_DA_CLAUDE}`
+    : `fotogrammi non riusciti: ${e.message}`);
 } finally {
   fs.rmSync(temporanea, { recursive: true, force: true });
 }

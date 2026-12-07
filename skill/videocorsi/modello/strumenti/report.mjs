@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaStrumenti, versioniStrumenti } from 'os-engine/strumenti';
-import { FPS, NOME, RADICE, durataTesto, esci, nascondiPercorsi, registra } from './_comune.mjs';
+import { FPS, NOME, RADICE, chromeCaduto, durataTesto, esci, nascondiPercorsi, registra } from './_comune.mjs';
 import { informazioniPc } from './pc.mjs';
 import { datiTempi, renderFinale, ultimo } from './tempi-dati.mjs';
 
@@ -50,7 +50,11 @@ function provaPc() {
   let conf = null;
   try { conf = leggi(path.join(cartellaStrumenti(), 'configurazione-pc.json')); } catch {}
   if (!conf) return ['✗', 'Prova del PC', 'non fatta: i render usano una stima dai core (npx os-engine-strumenti --prova)'];
-  if (conf.esito !== 'riuscita') return ['✗', 'Prova del PC', `non riuscita${conf.errore ? `: ${conf.errore.split('\n')[0]}` : ''}: i render usano una stima dai core`];
+  if (conf.esito !== 'riuscita') {
+    // Chrome caduto appena partito: quasi sempre la prova è stata lanciata dentro l'ambiente protetto di Claude
+    const fuori = chromeCaduto(conf.errore) ? '; Chrome si chiude appena parte: lanciala fuori da Claude (su Windows da PowerShell) con npx os-engine-strumenti --prova' : '';
+    return ['✗', 'Prova del PC', `non riuscita${conf.errore ? `: ${conf.errore.split('\n')[0]}` : ''}: i render usano una stima dai core${fuori}`];
+  }
   const g = conf.grafica ? `, grafica ${conf.grafica.gradino}${conf.grafica.nome ? ` (${conf.grafica.nome})` : ''}` : '';
   const quando = Number.isFinite(Date.parse(conf.data)) ? `, del ${giorno(Date.parse(conf.data))}` : '';
   const { processi, schede } = conf.scelta;
@@ -145,11 +149,28 @@ function creditiHeygen(ev, metodo, corso) {
   return [troppi ? '✗' : '✓', 'Crediti HeyGen', `stimati ${stimati}, consumati ${consumati} (saldo ${prima.crediti} → ${dopo.crediti})${troppi ? ': oltre il 10% della stima' : ''}${nonRiuscite}`];
 }
 
-// errori degli script: risolto se dopo lo stesso script con gli stessi argomenti è riuscito
+// fotogrammi: la lezione (primo argomento) e le scene di --scene (null: tutte). Il resto (--tag, --frame, --singoli…)
+// cambia solo cosa si guarda, non se la lezione si compila e Chrome disegna.
+function sceneFotogrammi(argomenti) {
+  const a = String(argomenti ?? '').split(' ');
+  const i = a.indexOf('--scene');
+  return { id: a[0], scene: i >= 0 && a[i + 1] ? a[i + 1].split(',') : null };
+}
+// `ok` (riuscito dopo) supera l'errore `e` dello stesso script: stessi argomenti; per fotogrammi basta la stessa
+// lezione con almeno le stesse scene (il giro --tag finale su tutta la lezione chiude le prove scena per scena).
+function supera(ok, e) {
+  if (ok.nome !== e.nome) return false;
+  if (ok.argomenti === e.argomenti) return true;
+  if (e.nome !== 'fotogrammi') return false;
+  const a = sceneFotogrammi(e.argomenti), b = sceneFotogrammi(ok.argomenti);
+  return a.id === b.id && (b.scene === null || (a.scene !== null && a.scene.every((s) => b.scene.includes(s))));
+}
+
+// errori degli script: risolto se dopo lo stesso script è riuscito (supera)
 function errori(ev) {
   const script = ev.filter((e) => e.tipo === 'script');
   const elenco = script.filter((e) => e.esito !== 'ok').map((e) => ({
-    e, risolto: script.some((s) => s.ms >= e.ms && s !== e && s.nome === e.nome && s.argomenti === e.argomenti && s.esito === 'ok'),
+    e, risolto: script.some((s) => s.ms >= e.ms && s !== e && s.esito === 'ok' && supera(s, e)),
   }));
   const note = ev.filter((e) => e.tipo === 'errore');
   const aperti = elenco.filter((x) => !x.risolto).length;
@@ -172,10 +193,13 @@ function sezioneTempi(d) {
   const r = ['## Dati per la stima dei tempi', ''];
   const t = (m) => (m == null ? '?' : durataTesto(m * 60));
   const n = (x) => (x == null ? '?' : numero(x));
-  r.push(`Metodo ${d.metodo ?? '?'} · ${n(d.lezioni)} lezioni · ${n(d.scene)} scene · ${n(d.agenti)} agenti · ${n(d.minutiVideo)} minuti di video`);
+  const quanti = (x, uno, tanti) => `${n(x)} ${x === 1 ? uno : tanti}`;
+  r.push(`Metodo ${d.metodo ?? '?'} · ${quanti(d.lezioni, 'lezione', 'lezioni')} · ${quanti(d.scene, 'scena', 'scene')} · ${quanti(d.agenti, 'agente', 'agenti')} · ${quanti(d.minutiVideo, 'minuto', 'minuti')} di video`);
   r.push('', `- Domande e riepilogo: ${t(d.fasi.domande)}`);
   r.push(`- Preparazione (piani, audio, musica): ${t(d.fasi.preparazione)}`);
-  r.push(`- Scrittura delle scene: ${t(d.fasi.scene)}${d.rapporti.minutiPerScena != null ? ` (${numero(d.rapporti.minutiPerScena)} min per scena)` : ''}`);
+  const fonte = { 'controllo-finale': 'fine presa dal primo controllo finale: gli agenti non l\'hanno annotata', avanzamento: 'fine presa dall\'ultima scena segnata fatta: gli agenti non l\'hanno annotata' }[d.fonti?.fineScene];
+  const sceneNonMisurate = d.fasi.scene == null ? ' (non misurata: manca la nota «finita» degli agenti)' : '';
+  r.push(`- Scrittura delle scene: ${t(d.fasi.scene)}${d.rapporti.minutiPerScena != null ? ` (${numero(d.rapporti.minutiPerScena)} min per scena)` : ''}${fonte ? ` (${fonte})` : sceneNonMisurate}`);
   r.push(`- Revisione e correzioni: ${t(d.fasi.revisione)}${d.rapporti.revisionePerMinutoVideo != null ? ` (${numero(d.rapporti.revisionePerMinutoVideo)} min per minuto di video)` : ''}`);
   r.push(`- Render: ${t(d.fasi.render)}${d.render?.fps ? ` (${numero(d.render.fps)} fotogrammi/s, grafica ${d.render.grafica ?? '?'})` : ''}${d.provaPc ? `, ${d.provaPc.processi} processi × ${d.provaPc.schede} schede` : ''}`);
   r.push(`- Chiusura e consegna: ${t(d.fasi.chiusura)}`);
@@ -214,8 +238,12 @@ export function scriviReport(corso) {
 
   if (err.elenco.length || err.note.length) {
     r.push('## Errori', '', '| Ora | Script | Errore | Risolto |', '|---|---|---|---|');
-    for (const { e, risolto } of err.elenco) r.push(`| ${ora(e.ms)} | ${cella(e.nome)} | ${cella(e.errore ?? 'uscito con errore')} | ${risolto ? 'sì' : 'no'} |`);
-    for (const e of err.note) r.push(`| ${ora(e.ms)} | (annotato) | ${cella(e.testo)} | — |`);
+    // errori degli script e problemi annotati insieme, in ordine di ora
+    const righe = [
+      ...err.elenco.map(({ e, risolto }) => ({ ms: e.ms, riga: `| ${ora(e.ms)} | ${cella(e.nome)} | ${cella(e.errore ?? 'uscito con errore')} | ${risolto ? 'sì' : 'no'} |` })),
+      ...err.note.map((e) => ({ ms: e.ms, riga: `| ${ora(e.ms)} | (annotato) | ${cella(e.testo)} | — |` })),
+    ];
+    for (const { riga } of righe.sort((a, b) => a.ms - b.ms)) r.push(riga);
     r.push('');
   }
 

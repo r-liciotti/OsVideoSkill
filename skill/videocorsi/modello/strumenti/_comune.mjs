@@ -100,6 +100,13 @@ export function esci(msg) {
   process.exit(1);
 }
 
+// Chrome caduto appena partito: os-engine non riesce ad aprire la scheda («fetch failed» su /json/new, in
+// render/render.mjs) o perde la connessione al primo comando («Page.enable: connessione con Chrome chiusa»).
+// Su Windows succede dentro l'ambiente protetto di Claude, dove il processo della scheda grafica va in crash
+// (report del PC di prova del 04/12/2026): col processore di solito parte, altrimenti va lanciato fuori.
+export const chromeCaduto = (errore) => /fetch failed|connessione con Chrome chiusa|ECONNREFUSED|Target closed/i.test(String(errore?.message ?? errore ?? ''));
+export const FUORI_DA_CLAUDE = 'succede dentro l\'ambiente protetto di Claude: non riprovare, va lanciato fuori (su Windows da PowerShell)';
+
 // FFmpeg/FFprobe LGPL di os-engine (nella cartella degli strumenti, `npx os-engine-strumenti`): nessuna installazione
 // separata sul computer del cliente. Eseguito direttamente, senza shell, uguale su Mac e Windows.
 // ffmpeg(args): `-hide_banner -v error -y` più gli argomenti; restituisce lo stdout, lancia l'errore se FFmpeg fallisce.

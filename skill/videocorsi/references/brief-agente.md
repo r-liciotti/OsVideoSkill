@@ -157,6 +157,9 @@ se la scheda è una di queste, usa la primitiva.
    quello globale: --frame con --locali vuole i locali.
    Dopo l'ultima correzione rigenera anche il foglio standard (passo 1), non solo quello delle parole chiave.
 Gli script si mettono in coda da soli se un altro agente sta preparando i fogli: aspetta, non interromperli.
+Se fotogrammi esce con «Chrome si chiude appena parte», NON rilanciarlo: ha già riprovato col processore e non
+riuscirà nemmeno al prossimo giro. Fermati e scrivilo nel resoconto (scene scritte ma non controllate): ci pensa chi
+coordina.
 Per modificare i file usa Edit o Write, non `sed -i`: i percorsi contengono spazi e su macOS sed vuole un suffisso.
 
 ## Non toccare
