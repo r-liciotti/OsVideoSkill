@@ -1,7 +1,7 @@
 // Report di controllo del corso: corsi/<corso>/out/report.md, per capire subito se è andato tutto bene.
 // In cima l'esito («Tutto a posto» o «Da controllare: …»), poi i controlli ✓/✗ (preparazione e versioni, prova del PC,
 // per ogni lezione scene, audio, controllo finale, revisione, video; grafica dei render, crediti HeyGen, errori degli
-// script con «risolto» o no), i tempi contro la stima del riepilogo e il computer.
+// script con «risolto» o no), la pubblicazione su Vimeo ed Elite se chiesta, i tempi contro la stima del riepilogo e il computer.
 // Si aggiorna da solo alla fine di ogni script e di ogni registro.mjs (vedi _comune.mjs), dai dati del registro.
 // Uso: node report.mjs <corso>   annota il computer nel registro (la prima volta), riscrive il report e ne stampa l'esito.
 // Come il registro: niente chiavi, indirizzi o dati personali (la cartella personale diventa «~»).
@@ -208,6 +208,24 @@ function sezioneTempi(d) {
   return r;
 }
 
+// Pubblicazione su Vimeo ed Elite (fase 3): ✓ con l'indirizzo del corso in bozza; ✗ se iniziata (video su Vimeo o uno
+// strumento di pubblicazione lanciato) e il corso su Elite non c'è; – se non chiesta. Mai chiavi: solo l'indirizzo del corso.
+function pubblicazione(ev, dir) {
+  const dati = leggi(path.join(dir, 'pubblicazione.json'));
+  if (dati?.elite?.url) return ['✓', 'Pubblicazione', `corso in bozza su Elite: ${cella(dati.elite.url)}`];
+  const video = Object.values(dati?.video ?? {});
+  const lanciati = ev.filter((e) => e.tipo === 'script' && (e.nome === 'vimeo' || (e.nome === 'elite' && /^pubblica\b/.test(e.argomenti ?? ''))));
+  if (!video.length && !lanciati.length) return ['–', 'Pubblicazione', 'non richiesta'];
+  const pronti = video.filter((v) => v?.stato === 'pronto').length;
+  const parti = [];
+  if (video.length) parti.push(`${pronti} di ${video.length} video pronti su Vimeo`);
+  else parti.push('nessun video caricato su Vimeo');
+  const ultimoEsito = lanciati.at(-1);
+  if (ultimoEsito && ultimoEsito.esito !== 'ok') parti.push(`ultimo tentativo non riuscito: ${cella(ultimoEsito.errore ?? 'uscito con errore')}`);
+  const nome = path.basename(dir);
+  return ['✗', 'Pubblicazione', `non finita: ${parti.join(', ')}; il corso su Elite non è stato creato (node strumenti/vimeo.mjs ${nome}, poi node strumenti/elite.mjs pubblica ${nome})`];
+}
+
 // ───────────── report ─────────────
 // Riscrive corsi/<corso>/out/report.md. Restituisce { file, esito, daControllare } oppure null se il corso non c'è.
 export function scriviReport(corso) {
@@ -220,7 +238,7 @@ export function scriviReport(corso) {
 
   const controlli = [preparazione(), provaPc()];
   for (const l of lezioni) controlli.push(...lezione(ev, l, path.join(dir, l.id), struttura.metodo));
-  controlli.push(grafica(ev), creditiHeygen(ev, struttura.metodo, corso));
+  controlli.push(grafica(ev), creditiHeygen(ev, struttura.metodo, corso), pubblicazione(ev, dir));
   const err = errori(ev);
   controlli.push(err.riga);
 

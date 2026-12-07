@@ -20,8 +20,9 @@ mostrano errori grezzi.
    - Niente chiamate HeyGen prima dell'ok esplicito al riepilogo della fase 1.
    - Una generazione per copione; **mai ripetere da soli una chiamata fallita o scaduta**: si chiede.
    - Niente provini di voce. Se la spesa supera la stima approvata, ci si ferma e si chiede (fase 2).
-4. **Chiavi e credenziali mai in chat.** HeyGen passa solo dal connettore MCP già autorizzato dal cliente. Claude non
-   crea account e non scrive password.
+4. **Chiavi e credenziali mai in chat.** HeyGen passa solo dal connettore MCP già autorizzato dal cliente; le chiavi di
+   Vimeo ed Elite stanno in un file che il cliente compila da sé e che Claude non apre mai (fase 3). Claude non crea
+   account e non scrive password.
 5. **Voce, musica ed effetti si propongono con un motivo** (pubblico, tono, scopo) e il cliente conferma. Guida:
    [references/suoni.md](references/suoni.md).
 6. **Dopo l'ok al riepilogo non si fanno domande**, salvo i problemi che solo il cliente può risolvere (connettore
@@ -51,6 +52,8 @@ Nella cartella di lavoro:
 | Audio HeyGen, musica, effetti | `corsi/<corso>/<lezione>/audio/`, `suoni.json` |
 | Logo, voce montata, avatar | `corsi/<corso>/<lezione>/public/` |
 | Fogli di controllo e video finale | `corsi/<corso>/<lezione>/out/` (`<lezione>.mp4`) |
+| Testi del corso per Elite (fase 3, li scrive Claude) | `corsi/<corso>/testi-elite.json` |
+| Stato della pubblicazione (fase 3, lo scrivono solo gli strumenti: Claude non lo modifica mai) | `corsi/<corso>/pubblicazione.json` |
 | Schede di movimento e demo | `node_modules/os-engine/catalogo/references/shots/`, `node_modules/os-engine/catalogo/demos/` |
 
 Una lezione si indica sempre come **`<corso>/<lezione>`** (sotto: `<id>`, per esempio `sicurezza/rischio-elettrico`).
@@ -65,6 +68,7 @@ Guide da leggere quando servono:
 - [references/brief-agente.md](references/brief-agente.md): il brief degli agenti che scrivono le scene.
 - [references/controllo.md](references/controllo.md): la revisione indipendente dei fogli di controllo.
 - [references/suoni.md](references/suoni.md): voce, musica ed effetti, `suoni.json`, licenze.
+- [references/pubblicazione.md](references/pubblicazione.md): fase 3, pubblicazione su Vimeo ed Elite, chiavi, testi.
 
 ## Il registro (sempre)
 
@@ -87,7 +91,7 @@ Mai nel registro indirizzi (`upload_url`, `audio_url`, `video_url`), chiavi o da
 
 Dal registro nasce anche il **report di controllo**, `corsi/<corso>/out/report.md`: esito in cima («Tutto a posto» o
 «Da controllare: …») e i controlli ✓/✗ (preparazione e versioni, prova del PC, scene, audio, controllo finale,
-revisione, video, grafica dei render, crediti HeyGen, errori degli script risolti o no), i tempi contro la stima e il
+revisione, video, grafica dei render, crediti HeyGen, pubblicazione se chiesta, errori degli script risolti o no), i tempi contro la stima e il
 computer. Si aggiorna da solo dopo ogni script e ogni nota; `node strumenti/report.mjs <corso>` aggiunge le
 informazioni del computer e ne stampa l'esito.
 
@@ -205,11 +209,39 @@ della revisione, con il suo costo.
    B, un nuovo avatar per tutta la lezione. Dire quanti crediti servono (`stima.mjs`), aspettare il sì.
 4. Ripetere finché il cliente approva. Annotare ogni giro nel registro (`fase` e `nota utente`).
 
-## Fase 3: consegna
+## Fase 3: pubblicazione
 
-La pubblicazione su Vimeo e sulla piattaforma Elite arriverà nella prossima versione. Per ora si consegnano i file: i
-video in `corsi/<corso>/<lezione>/out/`, il report di controllo, il registro e i crediti audio, con SendUserFile,
-dicendo al cliente dove sono sul suo computer.
+Dopo l'approvazione dei video chiedere con AskUserQuestion: «Vuoi che pubblichi il corso su Elite?». Con **no** si
+consegnano i file come nella fase 2 (punto 5 «Fine») e finisce qui. Con **sì**: `registro.mjs <corso> fase 3
+"Pubblicazione"` e, nell'ordine, i passi sotto. Tutti i dettagli (chiavi, testi, limiti di Elite, `pubblicazione.json`,
+errori) sono in [references/pubblicazione.md](references/pubblicazione.md): leggerlo prima di cominciare.
+
+**Regole di sicurezza (non si negoziano).** Il file delle chiavi (percorso stampato da `chiavi.mjs`) non si apre, non si
+legge, non si stampa e non si cerca dentro: lo legge solo lo script. Le chiavi non si chiedono in chat; se il cliente ne
+incolla una, dirgli di scriverla nel file e di non riusare quel messaggio. La skill non cancella mai niente su Vimeo
+né su Elite. Il corso nasce sempre in **bozza**: lo pubblica il cliente su Elite.
+
+1. **Chiavi.** `node strumenti/chiavi.mjs`: crea il file se manca e dice per ogni chiave se va bene. Finché non esce senza
+   errore (su ogni riga compare «presente e valida…»), guidare il cliente a compilarlo e rilanciare. La chiave di Elite
+   deve avere i permessi **Lettura** e **Scrittura**. Con «serve un abbonamento a pagamento» (Vimeo gratuito): spiegare in
+   parole semplici che il piano a pagamento è necessario e che il cliente può attivarlo e riprovare; altrimenti annotare
+   `nota decisione`, consegnare i file come oggi e fermarsi. Nessun'altra strada.
+2. **Testi.** Proporre titolo, descrizione e introduzione dai documenti e dal riepilogo, nei limiti di Elite; scrivere
+   l'approvato in `corsi/<corso>/testi-elite.json` (solo Claude lo scrive; `pubblicazione.json` è degli strumenti e non si
+   modifica mai). Il cliente può correggere.
+3. **Istruttore.** `node strumenti/elite.mjs istruttori`: se ce n'è uno solo, proporlo; altrimenti farlo scegliere.
+4. **Copertina.** Un'immagine del cliente (PNG o JPEG fino a 2 MB), oppure `node strumenti/elite.mjs copertina <corso>`
+   (un fotogramma del primo video, da mostrare al cliente). **Categoria e tag** solo se li dice il cliente.
+   **Privacy** privata, salvo richiesta.
+5. **Riepilogo e ok** con AskUserQuestion: titolo, testi, istruttore, copertina, privacy, numero di video. Senza un sì
+   non si carica niente.
+6. **Caricamento.** `node strumenti/vimeo.mjs <corso>` (a lungo; se si interrompe, si rilancia e riprende), un messaggio
+   breve con le percentuali che stampa. Poi `node strumenti/elite.mjs pubblica <corso>`.
+7. **Fine.** Dire l'indirizzo del corso in bozza e «controllalo e pubblicalo tu su Elite». Poi rigenerare il report e il
+   riepilogo del registro: `node strumenti/registro.mjs <corso> riepilogo` e `node strumenti/report.mjs <corso>` (riga
+   «Pubblicazione» con ✓). Consegnare di nuovo con SendUserFile il report `corsi/<corso>/out/report.md` e `out/registro.md`,
+   dicendo dove sono sul suo computer (come nella fase 2, punto 5 «Fine»). Ogni errore degli script è una frase che dice
+   dove correggere: riferirla al cliente e annotarla (`nota errore`); le scelte del cliente con `nota utente`.
 
 ## Comandi utili
 
