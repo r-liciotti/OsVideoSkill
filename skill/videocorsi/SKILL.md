@@ -176,7 +176,7 @@ Nessuna domanda al cliente (salvo i casi del principio 6). Un messaggio breve a 
      le lezioni salvo scelta diversa del cliente.
    - **Slide:** agenti in parallelo (strumento Agent, `model: "sonnet"`), un agente ogni 2-3 scene, al massimo 6
      agenti alla volta, con il brief di [references/brief-agente.md](references/brief-agente.md); con il metodo B
-     anche la sezione «Metodo B: slide quasi ferme».
+     anche la sezione «Metodo B: slide quasi ferme», con il metodo D la sezione «Metodo D: senza voce».
    - **Avatar** (B), mentre gli agenti lavorano: [references/heygen.md](references/heygen.md), sezione «Avatar».
    - **Controllo:** `node strumenti/fotogrammi.mjs <id> --tag finale` (compila la lezione: un errore in una scena si
      rimanda al suo agente), guardare tutti i fogli; revisione indipendente con
@@ -231,7 +231,7 @@ né su Elite. Il corso nasce sempre in **bozza**: lo pubblica il cliente su Elit
    modifica mai). Il cliente può correggere.
 3. **Istruttore.** `node strumenti/elite.mjs istruttori`: se ce n'è uno solo, proporlo; altrimenti farlo scegliere.
 4. **Copertina.** Un'immagine del cliente (PNG o JPEG fino a 2 MB), oppure `node strumenti/elite.mjs copertina <corso>`
-   (un fotogramma del primo video, da mostrare al cliente). **Categoria e tag** solo se li dice il cliente.
+   (il titolo del corso scritto al punto 2, con il marchio della prima lezione: da mostrare al cliente). **Categoria e tag** solo se li dice il cliente.
    **Privacy** privata, salvo richiesta.
 5. **Riepilogo e ok** con AskUserQuestion: titolo, testi, istruttore, copertina, privacy, numero di video. Senza un sì
    non si carica niente.

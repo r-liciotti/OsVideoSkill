@@ -199,7 +199,8 @@ const principale = async () => {
     if (p.azione === 'nuovo') {
       const r = await api('POST', '/me/videos', {
         upload, name: p.titolo,
-        privacy: pubblica ? { view: 'anybody', embed: 'public', download: false } : { view: 'disable', embed: 'whitelist', download: false },
+        // senza commenti né aggiunte alle raccolte di altri: è la lezione di un corso, non un video da social
+        privacy: { ...(pubblica ? { view: 'anybody', embed: 'public' } : { view: 'disable', embed: 'whitelist' }), download: false, comments: 'nobody', add: false },
       });
       if (!ok(r)) throw rifiutata(r, `di creare il video "${p.titolo}"`);
       if (!uriValido(r.corpo?.uri)) throw new ErroreCliente(STRANO);
@@ -221,6 +222,8 @@ const principale = async () => {
       await nuovaVersione();
       if (!(await invia(p, rec))) throw new ErroreCliente(`Vimeo non accetta il caricamento di "${p.titolo}": riprova più tardi`);
     }
+    // il link di caricamento contiene un codice e serve solo a riprendere: a caricamento finito non resta nel file
+    rec.caricamento = null;
     rec.stato = 'elaborazione';
     salva();
   }

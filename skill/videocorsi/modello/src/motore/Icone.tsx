@@ -52,6 +52,15 @@ export const ICONS: Record<string, string[]> = {
   ruler: ['M4 30 L30 4 L44 18 L18 44 Z', 'M12 22 L16 26', 'M17 17 L21 21', 'M22 12 L26 16', 'M27 7 L31 11'],
   route: [circ(10, 38, 5), circ(38, 10, 5), 'M15 38 H30 C35 38 38 35 38 30 C38 25 35 22 30 22 H18 C13 22 10 19 10 14 C10 9 13 6 18 6 H33'],
   calendar: ['M6 10 H42 V43 H6 Z', 'M6 19 H42', 'M15 5 V14', 'M33 5 V14', 'M14 27 H18', 'M22 27 H26', 'M30 27 H34', 'M14 35 H18', 'M22 35 H26'],
+  // aggiunte dopo il corso TrueSkills (07/12): gli agenti le avevano disegnate a mano nelle scene
+  mail: ['M5 11 H43 V37 H5 Z', 'M5 11 L24 27 L43 11'],
+  badge: [circ(24, 18, 13), 'M19 18 L23 22 L30 14', 'M16 28 L12 44 L19 40 L24 44 L29 40 L36 44 L32 28'],
+  lock: ['M10 22 H38 V43 H10 Z', 'M16 22 V15 C16 10 19.5 6 24 6 C28.5 6 32 10 32 15 V22', 'M24 30 V35'],
+  bulb: ['M18 34 C18 29 11 26 11 18 C11 11 17 5 24 5 C31 5 37 11 37 18 C37 26 30 29 30 34 Z', 'M18 39 H30', 'M20 44 H28'],
+  bell: ['M10 35 C13 31 13 27 13 20 C13 13 18 8 24 8 C30 8 35 13 35 20 C35 27 35 31 38 35 Z', 'M24 4 V8', 'M20 39 C20 42 22 44 24 44 C26 44 28 42 28 39'],
+  hand: ['M14 44 C10 39 8 34 8 29 V23 C8 20 12 20 12 23 V28', 'M12 28 V10 C12 7 17 7 17 10 V24', 'M17 24 V7 C17 4 22 4 22 7 V24', 'M22 24 V8 C22 5 27 5 27 8 V24', 'M27 24 V12 C27 9 32 9 32 12 V31 C32 38 28 44 21 44 H14'],
+  image: ['M5 9 H43 V39 H5 Z', circ(16, 19, 4), 'M5 33 L17 24 L26 31 L33 25 L43 33'],
+  laurel: ['M20 43 C10 38 5 28 9 12', 'M28 43 C38 38 43 28 39 12', 'M8.5 20 C3 19 2 14 3 12 C7 13 9 16 8.5 20 Z', 'M39.5 20 C45 19 46 14 45 12 C41 13 39 16 39.5 20 Z', 'M10 28 C5 29 2 25 2 23 C6 23 9 25 10 28 Z', 'M38 28 C43 29 46 25 46 23 C42 23 39 25 38 28 Z', 'M14 35 C10 37 6 35 5 33 C9 32 12 33 14 35 Z', 'M34 35 C38 37 42 35 43 33 C39 32 36 33 34 35 Z'],
 };
 
 export const Icon: React.FC<{ name: keyof typeof ICONS | string; size?: number; p?: number; color?: string; stroke?: number; style?: React.CSSProperties }> = ({

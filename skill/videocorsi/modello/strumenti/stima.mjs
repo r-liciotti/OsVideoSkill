@@ -81,6 +81,9 @@ const dir = cartellaLezione(slug);
 const piano = leggiJson(path.join(dir, 'piano.json'));
 const errori = [];
 const avvisi = [];
+// metodo del corso: con il D non c'è voce, quindi niente HeyGen né controlli di pronuncia
+const fileCorso = path.join(path.dirname(dir), 'corso.json');
+const senzaVoce = fs.existsSync(fileCorso) && leggiJson(fileCorso).metodo === 'D';
 
 // ───────────── validazione ─────────────
 if (piano.slug !== path.basename(dir)) errori.push(`piano.slug è "${piano.slug}", atteso "${path.basename(dir)}" (il nome della lezione)`);
@@ -103,9 +106,9 @@ const ids = new Set();
   ids.add(s.id);
   for (const k of ['titolo', 'testo', 'visivo', 'forma']) if (!s[k]) errori.push(`${s.id}: manca ${k}`);
   if (s.forma && !FORME.includes(s.forma)) avvisi.push(`${s.id}: forma "${s.forma}" fuori catalogo`);
-  if ((s.testo ?? '').length > MAX_CARATTERI_HEYGEN) errori.push(`${s.id}: ${s.testo.length} caratteri, HeyGen ne accetta al massimo ${MAX_CARATTERI_HEYGEN}: dividi la scena`);
+  if (!senzaVoce && (s.testo ?? '').length > MAX_CARATTERI_HEYGEN) errori.push(`${s.id}: ${s.testo.length} caratteri, HeyGen ne accetta al massimo ${MAX_CARATTERI_HEYGEN}: dividi la scena`);
   if (/<break\s+time="\d+ms"/.test(s.testo ?? '')) errori.push(`${s.id}: le pause vanno in secondi (<break time="0.5s"/>), non in millisecondi`);
-  if (/\d/.test((s.testo ?? '').replace(/<break[^>]*\/>/g, ''))) avvisi.push(`${s.id}: il copione contiene cifre: scriverle in lettere se la pronuncia è dubbia (es. "ottantuno del duemilaotto")`);
+  if (!senzaVoce && /\d/.test((s.testo ?? '').replace(/<break[^>]*\/>/g, ''))) avvisi.push(`${s.id}: il copione contiene cifre: scriverle in lettere se la pronuncia è dubbia (es. "ottantuno del duemilaotto")`);
   const parole = new Set(paroleCopione(s.testo ?? '').map((w) => w.n));
   for (const k of s.parole ?? []) {
     const n = k.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
@@ -131,7 +134,8 @@ if (JSON_) {
   for (const r of righe) console.log(`${r.id.padEnd(6)} ${String(r.parole).padStart(6)}  ${String(r.caratteri).padStart(9)}  ${mmss(r.voce).padStart(5)}  ${r.titolo}`);
   console.log(`\nScene: ${righe.length} · parole: ${righe.reduce((a, r) => a + r.parole, 0)}`);
   console.log(`Durata stimata voce: ${mmss(voceTot)} · video con pause, sigla e chiusura: ${mmss(videoTot)}`);
-  console.log(`Chiamate di sintesi vocale HeyGen: ${righe.length} (una per scena)`);
+  if (senzaVoce) console.log('Metodo D: senza voce, il copione dà il tempo di lettura di ogni scena');
+  else console.log(`Chiamate di sintesi vocale HeyGen: ${righe.length} (una per scena)`);
   for (const a of avvisi) console.log(`AVVISO: ${a}`);
   for (const e of errori) console.log(`ERRORE: ${e}`);
 }

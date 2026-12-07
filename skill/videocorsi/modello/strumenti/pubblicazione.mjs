@@ -6,7 +6,7 @@
 //
 // Forma di pubblicazione.json:
 // { versione: 1, riferimento, cartellaVimeo,
-//   video: { <lezione>: { vimeo: '/videos/<id>', link, impronta, dimensione, caricamento, inviati,
+//   video: { <lezione>: { vimeo: '/videos/<id>', link, impronta, dimensione, caricamento (null a caricamento finito), inviati,
 //                         stato: 'caricamento' | 'elaborazione' | 'pronto' } },
 //   elite: { corso, url, data } | null }
 import crypto from 'node:crypto';

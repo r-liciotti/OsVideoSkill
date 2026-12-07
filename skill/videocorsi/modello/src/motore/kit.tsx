@@ -4,7 +4,7 @@
 import React, { useId } from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, bezier, mix, ramp, softShadow } from './Polish';
-import { C, FONT, TIPO } from './tema';
+import { AREA, C, FONT, TIPO } from './tema';
 import { useScena } from './tempi';
 
 export { EASE, bezier, mix, ramp };
@@ -246,6 +246,12 @@ export const Eyebrow: React.FC<{ children: React.ReactNode; color?: string; styl
 
 // Deriva lenta per tenere viva l'inquadratura nelle pause (push-in 1→1+amt)
 export const drift = (f: number, from: number, to: number, amt = 0.025) => 1 + amt * ramp(f, from, Math.max(1, to - from), EASE.smooth);
+// Come drift, per un blocco largo `w` e alto `h` (px) centrato nella zona sicura: lo zoom si ferma prima che il blocco
+// esca da AREA. Con un blocco largo quanto AREA resta fermo (drift() lo porterebbe fuori di 20 px per lato).
+export const driftDentro = (f: number, from: number, to: number, w: number, h = 0, amt = 0.025) => {
+  const max = Math.min(amt, w > 0 ? AREA.w / w - 1 : amt, h > 0 ? AREA.h / h - 1 : amt);
+  return drift(f, from, to, Math.max(0, max));
+};
 
 // Intestazione di scena: occhiello + titolo a blur-slide, posizionata nella zona sicura
 export const Intestazione: React.FC<{ at: number; eyebrow?: string; text: string; x: number; y: number; w: number; size?: number; align?: 'left' | 'center' }> = ({

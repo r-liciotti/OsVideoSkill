@@ -65,6 +65,8 @@ ma non cambiarne il contenuto.
   Unici numeri fissi ammessi: durate brevi delle animazioni (10–30 f), piccoli sfalsamenti, s.voceDa ± qualche frame.
   La voce vera può durare il 30% in più o in meno della stima: la scena deve reggere comunque.
 - Tutto visibile entro s.voceFine. Nelle pause lunghe tieni viva l'inquadratura con drift(), senza nuovi effetti.
+  Lo zoom di drift() allarga il blocco del 2,5%: un blocco largo quanto AREA esce di 20 px per lato. Per un blocco
+  largo w (e alto h) usa driftDentro(f, da, a, w, h), che si ferma prima di uscire da AREA.
 - Determinismo: niente Math.random, Date, useState/useEffect, timer, fetch, immagini dalla rete.
   Per la variazione pseudo-casuale usa hash(i).
 
@@ -78,7 +80,8 @@ ma non cambiarne il contenuto.
   oltre, no. Testo da leggere mai sotto TIPO.piccolo. TIPO.etichetta solo per occhielli MAIUSCOLI brevi.
   Massimo circa 25 parole visibili insieme. Frasi lunghe: si spezzano in beat successivi (Beat).
 - Colori: solo C.* (primario, primarioScuro, sfondo, sfondo2, inchiostro, inchiostro2, inchiostro3, linea, bianco,
-  accenti[]) e alpha(colore, opacità). Mai esadecimali scritti a mano.
+  accenti[], errore) e alpha(colore, opacità). Mai esadecimali scritti a mano, nemmeno nelle ombre: usa softShadow o
+  alpha(C.inchiostro, …). C.errore (rosso) solo per stati negativi: «non valido», «rifiutato», un errore da evitare.
   Testo bianco solo su C.primario, C.primarioScuro o C.inchiostro.
 - Font: FONT (già caricato). Non importare altri font.
 
@@ -105,12 +108,13 @@ ma non cambiarne il contenuto.
 - Stili rise(f, at), pop(f, at).
 - Icon (name, size, p 0→1 per disegnarla, color). Icone: shield shieldCheck check helmet eye warning person users
   refresh key arrowDown arrowUp arrowRight book tools gear flag search target clock doc scale building glove
-  checklist exit heart bolt flame noise flask box ladder gavel org cap plus hands ruler route calendar.
+  checklist exit heart bolt flame noise flask box ladder gavel org cap plus hands ruler route calendar
+  mail badge lock bulb bell hand image laurel.
   Icona mancante: disegnala nel tuo file come path SVG a tratto 24×24 con lo stesso disegno progressivo (p),
   e scrivi il nome nella risposta finale, così si aggiunge al motore.
 - Sign: cartello di sicurezza. kind = warning | prohibition | mandatory | emergency; p.
 - Tempo e curve: ramp(f, start, dur, EASE.x), mix, clamp01, EASE (snappy, out, smooth, swift, exit, anticip,
-  overshoot, linear), bezier, drift.
+  overshoot, linear), bezier, drift, driftDentro.
 - Rifinitura (Polish): softShadow, hairline, surface. Grain, Vignette e SpeedBlur di solito non servono:
   lo sfondo li gestisce già.
 Se ti manca qualcosa, scrivilo dentro il tuo file. Non modificare il motore.
@@ -183,6 +187,29 @@ Per ogni scena:
 - **Verifica dei fogli.** Leggere le risposte, poi aprire almeno il foglio "fine" di ogni scena: non fidarsi solo del resoconto.
 - **Correzioni.** Rimandare all'agente che ha la scena, con SendMessage (ha già il contesto). Non lanciarne uno nuovo.
 - **Scene troppo simili.** Se più scene si somigliano troppo (stesso movimento, stessa impaginazione), chiedere una variazione a una di esse.
+
+## Metodo D: senza voce
+
+Con il metodo D (niente voce, solo musica) si aggiunge al prompt di ogni agente questo blocco, dopo «Le tue scene».
+Nato dal corso TrueSkills (07/12/2026): le tre revisioni indipendenti hanno trovato frasi che sparivano appena
+completate e beat che si sovrapponevano.
+
+```text
+## Metodo D: senza voce
+In questo corso NON c'è voce, solo musica. Il copione ("testo" del piano) non si sente: chi guarda deve LEGGERE sulla
+slide il suo contenuto essenziale.
+- Scrivi frasi brevi e complete o parole chiave chiare, non il copione intero: al massimo circa 25 parole visibili
+  insieme. Per i testi lunghi preferisci Words a Voce; spezza in più tempi con Beat.
+- I tempi di s.w() sono stimati come se il copione fosse letto a 140 parole al minuto (s.stimato = true). Usali per
+  ritmare le entrate: un testo compare quando "lo direbbe" la voce.
+- Tempo di lettura: ogni testo resta visibile, completo e fermo, almeno 1 secondo ogni 3 parole (minimo 2 s) prima di
+  uscire. L'ultimo beat resta fino alla fine della scena. Se il tempo non basta, togli parole, non accorciare la lettura.
+- Beat in sequenza senza sovrapposizioni: il beat successivo entra solo dopo che il precedente è uscito
+  (from del nuovo ≥ to del precedente + exit). Due testi da leggere non sono mai sullo schermo nello stesso punto.
+- Occhielli (Eyebrow) e testi piccoli: in questo metodo sono testo da leggere, quindi mai sotto TIPO.piccolo.
+- Le parole che citi in w() devono essere nel copione. Nomi, email, codici, indirizzi web d'esempio: solo inventati e
+  generici, mai nomi di prodotti, persone o siti veri che non stanno nei documenti del cliente.
+```
 
 ## Metodo B: slide quasi ferme
 

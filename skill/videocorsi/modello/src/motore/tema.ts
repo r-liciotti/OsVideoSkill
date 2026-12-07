@@ -17,6 +17,8 @@ export const C = {
   bianco: '#FFFFFF',
   accenti: b.accenti.length ? b.accenti : [b.primario],
   avatarSfondo: b.avatarSfondo,
+  // stati «non valido», «rifiutato», errori: un rosso fisso, leggibile su sfondo chiaro, che il marchio non dà
+  errore: '#C62828',
 };
 
 export const FONT = caricaFont(b.font);

@@ -121,13 +121,22 @@ function lezione(ev, l, dirLezione, metodo) {
 }
 
 function grafica(ev) {
-  const render = ev.filter((e) => renderFinale(e) && e.dati?.graficaTipo);
+  // per ogni lezione conta solo l'ultimo render: uno rifatto sostituisce il precedente
+  const ultimi = new Map();
+  for (const e of ev) if (renderFinale(e) && e.dati?.graficaTipo) ultimi.set(e.lezione, e);
+  const render = [...ultimi.values()];
   if (!render.length) return ['–', 'Grafica dei render', 'nessun render con questa informazione'];
   // «predefinita» è l'unico gradino del motore su Mac e Linux: nessuna alternativa da provare, quindi niente ✗
   // anche se Chrome non dà il nome della scheda (os-engine render/grafica.mjs, gradini()).
   const unica = (e) => e.dati.grafica === 'predefinita';
   const lenti = render.filter((e) => e.dati.graficaCambiata || (e.dati.graficaTipo !== 'scheda' && !unica(e)));
-  const testo = render.map((e) => `${e.lezione}: ${e.dati.grafica}${e.dati.graficaNome ? ` (${e.dati.graficaNome})` : ''}${unica(e) ? ', unica possibile su questo sistema' : ''}${e.dati.graficaCambiata ? ', passata al processore a metà' : ''}`).join('; ');
+  // lezioni con la stessa grafica in una sola voce: «l1, l2: predefinita (…)»
+  const gruppi = new Map();
+  for (const e of render) {
+    const descrizione = `${e.dati.grafica}${e.dati.graficaNome ? ` (${e.dati.graficaNome})` : ''}${unica(e) ? ', unica possibile su questo sistema' : ''}${e.dati.graficaCambiata ? ', passata al processore a metà' : ''}`;
+    gruppi.set(descrizione, [...(gruppi.get(descrizione) ?? []), e.lezione]);
+  }
+  const testo = [...gruppi].map(([descrizione, lezioni]) => `${lezioni.join(', ')}: ${descrizione}`).join('; ');
   return lenti.length ? ['✗', 'Grafica dei render', `${testo}: col processore il render è molto più lento`] : ['✓', 'Grafica dei render', testo];
 }
 

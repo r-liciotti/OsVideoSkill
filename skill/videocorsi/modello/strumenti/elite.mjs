@@ -3,7 +3,8 @@
 // I testi del corso (titolo, descrizione, introduzione, istruttore, categoria, tag, copertina) si leggono da
 // corsi/<corso>/testi-elite.json, scritto da Claude: questo programma lo legge soltanto. L'esito va in pubblicazione.json.
 // Uso: node strumenti/elite.mjs istruttori
-//      node strumenti/elite.mjs copertina <corso>   (fotogramma JPEG 1280×720 a 2 s dal primo video → corsi/<corso>/copertina.jpg)
+//      node strumenti/elite.mjs copertina <corso>   (JPEG 1280×720 col titolo del corso e il marchio della prima lezione →
+//                                                    corsi/<corso>/copertina.jpg; se il disegno non riesce, fotogramma a 2 s dal primo video)
 //      node strumenti/elite.mjs pubblica <corso>    (crea il corso in bozza e salva l'esito in pubblicazione.json)
 //
 // Regole: la chiave viaggia solo nell'intestazione X-Elite-Api-Key, mai in un indirizzo, in un messaggio, nel registro o in
@@ -14,7 +15,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FRASI_ELITE, leggiChiavi, normalizzaEliteUrl, verificaElite } from './chiavi.mjs';
-import { RADICE, cartellaCorso, datiRegistro, esci, ffmpeg, leggiJson } from './_comune.mjs';
+import os from 'node:os';
+import { RADICE, cartellaCorso, conBlocco, datiRegistro, esci, ffmpeg, leggiJson, lezioniCorso } from './_comune.mjs';
+import { attivaCartella } from './attiva.mjs';
 import { leggiPubblicazione, leggiTestiElite, riferimentoCorso, scriviPubblicazione, videoDaPubblicare } from './pubblicazione.mjs';
 
 const API = '/api/method/os_lms.os_lms.elite_api.v1.';
@@ -107,16 +110,46 @@ const estraiCopertina = (corso, video) => {
   return fuori;
 };
 
-const copertina = (corso) => {
+// La copertina disegnata: composizione Copertina del modello (src/Copertina.tsx), col marchio della prima lezione e il
+// titolo del corso (quello di testi-elite.json, altrimenti quello di corso.json). Restituisce il file, o null se non riesce
+// (lezione senza tempi, Chrome che non parte…): allora si usa un fotogramma del video.
+const disegnaCopertina = async (corso) => {
+  const prima = lezioniCorso(corso)[0];
+  const titolo = leggiTestiElite(corso).titolo || leggiJson(path.join(cartellaCorso(corso), 'corso.json')).titolo;
+  if (!prima || !titolo || !fs.existsSync(path.join(prima.dir, 'timeline.json'))) return null;
+  const temporanea = fs.mkdtempSync(path.join(os.tmpdir(), 'videocorsi-copertina-'));
+  const fuori = path.join(cartellaCorso(corso), COPERTINA);
+  try {
+    const { renderFotogrammi } = await import('os-engine/render');
+    const [png] = await conBlocco(async (rilascia) => {
+      attivaCartella(prima.dir, { nome: prima.id });
+      return renderFotogrammi({
+        ingresso: path.join(RADICE, 'src', 'index.ts'), publicDir: path.join(prima.dir, 'public'),
+        composizione: 'Copertina', props: { titolo }, fotogrammi: [0], cartella: temporanea, schede: 1, suAvanzamento: rilascia,
+      });
+    });
+    fs.rmSync(fuori, { force: true });
+    ffmpeg(['-i', png, '-frames:v', '1', '-vf', ALTEZZA_COPERTINA, '-q:v', '3', fuori]);
+    return fs.existsSync(fuori) && fs.statSync(fuori).size > 0 ? fuori : null;
+  } catch {
+    return null;
+  } finally {
+    fs.rmSync(temporanea, { recursive: true, force: true });
+  }
+};
+
+const copertina = async (corso) => {
   const cliente = cercaFile(corso, leggiTestiElite(corso).copertina);
   // un'immagine data dal cliente non si tocca
   if (cliente && path.resolve(cliente) !== path.resolve(cartellaCorso(corso), COPERTINA)) {
     console.log(`Copertina già scelta, non la cambio: ${relativo(cliente)}`);
     return;
   }
+  const disegnata = await disegnaCopertina(corso);
+  if (disegnata) return console.log(`Copertina col titolo del corso: ${relativo(disegnata)}`);
   let video;
   try { video = videoDaPubblicare(corso); } catch (e) { esci(e.message); }
-  console.log(`Copertina estratta dal video: ${relativo(estraiCopertina(corso, video[0].file))}`);
+  console.log(`Copertina estratta dal video (non sono riuscito a disegnarla col titolo del corso): ${relativo(estraiCopertina(corso, video[0].file))}`);
 };
 
 // ───────────── pubblica ─────────────
@@ -234,7 +267,7 @@ if (process.argv[1] && reale(process.argv[1]) === reale(fileURLToPath(import.met
   const [comando, corso] = process.argv.slice(2);
   try {
     if (comando === 'istruttori') await istruttori();
-    else if (comando === 'copertina' && corso) copertina(corso);
+    else if (comando === 'copertina' && corso) await copertina(corso);
     else if (comando === 'pubblica' && corso) await pubblica(corso);
     else esci('uso: node strumenti/elite.mjs istruttori | copertina <corso> | pubblica <corso>');
   } catch (e) {

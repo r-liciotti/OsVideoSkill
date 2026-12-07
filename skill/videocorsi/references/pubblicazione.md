@@ -53,7 +53,7 @@ Serve un **abbonamento Vimeo a pagamento** (nessuna alternativa). Il cliente, co
    Interact a metterci i video: senza, Vimeo rifiuta il caricamento;
 3. genera il token e lo copia **subito** nel file dopo `VIMEO_TOKEN=`: Vimeo non lo mostra più.
 
-I video sono caricati in privato: nascosti su Vimeo, incorporabili solo dal sito Elite, senza scarico.
+I video sono caricati in privato: nascosti su Vimeo, incorporabili solo dal sito Elite, senza scarico né commenti.
 
 ### Dove si crea la chiave di Elite
 
@@ -113,9 +113,11 @@ Due file in `corsi/<corso>/`, con padroni diversi:
 - `privacy`: `"privata"`, salvo che il cliente chieda esplicitamente `"pubblica"`.
 - `categoria` e `tag`: **solo se li dice il cliente**; altrimenti si omettono in `testi-elite.json`. Non inventarli.
 - `copertina`: un percorso di file, oppure si omette. Con un'immagine del cliente (PNG o JPEG, fino a 2 MB): il suo
-  percorso. Altrimenti `node strumenti/elite.mjs copertina <corso>` estrae un fotogramma 1280×720 (a 2 secondi dal primo
-  video) in `corsi/<corso>/copertina.jpg`, senza mai sovrascrivere un'immagine che il cliente ha già indicato:
-  mostrarlo al cliente e, se non gli piace, usare un'immagine sua.
+  percorso. Altrimenti `node strumenti/elite.mjs copertina <corso>` disegna un'immagine 1280×720 con il **titolo del
+  corso** (quello di `testi-elite.json`: scriverlo prima) e logo, colori e font della prima lezione, in
+  `corsi/<corso>/copertina.jpg`, senza mai sovrascrivere un'immagine che il cliente ha già indicato. Se il disegno non
+  riesce, ripiega su un fotogramma a 2 secondi dal primo video (lo dice). Mostrarla al cliente e, se non gli piace,
+  usare un'immagine sua.
 - In `pubblicazione.json` stanno `riferimento`, `video`, `elite` e `cartellaVimeo`: li scrivono gli strumenti e
   **non si modificano mai a mano**. Se uno strumento dice che il file ha un valore inatteso, dire al cliente di
   scrivere a chi lo assiste: non si cancella e non si ricrea.
